@@ -5,10 +5,12 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
-  build-and-test:
-    runs-on: ubuntu-latest
+  test:
+    name: Test (macOS x86_64)
+    runs-on: macos-15-intel
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,18 +23,16 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install --upgrade pip
-          pip install -r requirements.txt <> dev-null 2>&1|| true
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip install pytest flake8
 
-      - name: Run linting
+      # Upstream OCLP sources are not flake8-clean (~55k findings), so lint is
+      # scoped to the fork's own test suite, which is held to a clean standard.
+      - name: Lint tests
         run: |
-          flake8. --max-line-length=100 --ignore=E501,W503
-
-
-      - name: Run type checking (mypy)
-        run: |
-          mypy . --ignore-missing-imports || true
+          python -m flake8 tests/ --max-line-length=100 --ignore=E501,W503
 
       - name: Run tests
         run: |
-          python -m pytest || true
+          python -m pytest tests/ -v
